@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>皇家尊爵拍賣會系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gold-light: #FFE5B4;
+            --gold-base: #D4AF37;
+            --gold-dark: #AA6C39;
+            --bg-dark: #0F172A;
+            --velvet-red: #4a0404;
+        }
+
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: #050505;
+            background-image: 
+                radial-gradient(circle at 50% 50%, #1a1a1a 0%, #000000 100%);
+            color: var(--gold-base);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        h1, h2, h3, .fancy-font {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Gold Gradient Text */
+        .text-gradient-gold {
+            background: linear-gradient(to bottom, var(--gold-light), var(--gold-base), var(--gold-dark));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Gold Borders */
+        .border-gold {
+            border: 1px solid var(--gold-base);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+        }
+
+        /* Metallic Button Style */
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold-base) 0%, var(--gold-light) 50%, var(--gold-dark) 100%);
+            color: #2a1a00;
+            border: 1px solid #fff;
+            font-weight: bold;
+            transition: all 0.2s;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.4);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .btn-gold:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(212, 175, 55, 0.4);
+            filter: brightness(1.1);
+        }
+        .btn-gold:active {
+            transform: translateY(1px);
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, #a71d2a 0%, #ff4d4d 50%, #5e0b15 100%);
+            color: white;
+            border: 1px solid #ff9999;
+        }
+        .btn-red:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 0 15px rgba(255, 77, 77, 0.6);
+        }
+
+        /* User Grid Item */
+        .user-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #333;
+            transition: all 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+        .user-card:hover {
+            background: rgba(212, 175, 55, 0.1);
+            border-color: var(--gold-base);
+        }
+        .user-card.selected {
+            background: linear-gradient(45deg, var(--gold-dark), var(--gold-base));
+            color: black;
+            font-weight: bold;
+            box-shadow: 0 0 10px var(--gold-base);
+            border-color: #fff;
+        }
+        .user-card.selected .user-bid-amount {
+            color: #000;
+            background: rgba(255,255,255,0.3);
+        }
+        .user-card.highest-bidder {
+            border: 2px solid #ff4d4d;
+            box-shadow: 0 0 10px #ff4d4d;
+        }
+        .user-card.highest-bidder::after {
+            content: '👑';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 1rem;
+            z-index: 10;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--gold-dark);
+            border-radius: 3px;
+        }
+
+        /* Table */
+        .luxury-table th {
+            background: linear-gradient(to bottom, #333, #111);
+            color: var(--gold-light);
+            border-bottom: 2px solid var(--gold-base);
+            padding: 0.5rem;
+        }
+        .luxury-table td {
+            border-bottom: 1px solid #333;
+            padding: 0.5rem;
+        }
+        .luxury-table tr:hover td {
+            background: rgba(212, 175, 55, 0.05);
+        }
+        
+        .modal-overlay {
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Toast Animation */
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -20px); }
+            10% { opacity: 1; transform: translate(-50%, 0); }
+            90% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -20px); }
+        }
+        .toast-msg {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            animation: fadeInOut 3s forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-sm md:text-base">
+
+    <!-- Header -->
+    <header class="h-16 flex-none border-b border-yellow-700 bg-black flex items-center justify-between px-6 shadow-2xl z-10">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-gavel text-2xl text-amber-500"></i>
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold text-gradient-gold tracking-widest leading-none">ROYAL AUCTION</h1>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="openModal('participantsModal')" class="px-3 py-1.5 text-xs md:text-sm border border-amber-800 rounded hover:bg-amber-900/30 text-amber-500 transition">
+                <i class="fa-solid fa-users"></i> 參與者名單
+            </button>
+            <button onclick="openModal('exportModal')" class="px-3 py-1.5 text-xs md:text-sm btn-gold rounded shadow-lg text-black transition font-bold">
+                <i class="fa-solid fa-file-export"></i> 匯出紀錄
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex overflow-hidden">
+        
+        <!-- Left Panel: Item Management -->
+        <aside class="w-1/4 bg-[#0a0a0a] border-r border-yellow-900/30 flex flex-col p-4 min-w-[250px]">
+            <div class="mb-4 flex-none">
+                <div class="flex justify-between items-center border-b border-amber-800 pb-2 mb-3">
+                    <h2 class="text-lg text-amber-500 font-bold">
+                        <i class="fa-solid fa-gem mr-1"></i>拍賣品
+                    </h2>
+                    <button onclick="openModal('itemsModal')" class="text-xs text-amber-600 hover:text-amber-400 border border-amber-800 px-2 py-0.5 rounded">
+                        <i class="fa-solid fa-file-import"></i> 批次匯入
+                    </button>
+                </div>
+                
+                <div class="space-y-2 text-sm">
+                    <input type="text" id="newItemName" placeholder="物品名稱" class="w-full bg-[#1a1a1a] border border-amber-900 rounded p-1.5 text-amber-100 focus:outline-none focus:border-amber-500">
+                    <div class="flex gap-2">
+                        <input type="number" id="newItemPrice" placeholder="起標價" class="w-2/3 bg-[#1a1a1a] border border-amber-900 rounded p-1.5 text-amber-100 focus:outline-none focus:border-amber-500">
+                        <input type="number" id="newItemQty" value="1" placeholder="數量" class="w-1/3 bg-[#1a1a1a] border border-amber-900 rounded p-1.5 text-amber-100 focus:outline-none focus:border-amber-500">
+                    </div>
+                    <button onclick="addItem()" class="w-full py-1.5 bg-amber-900/50 hover:bg-amber-800 text-amber-200 rounded border border-amber-700 transition">
+                        <i class="fa-solid fa-plus"></i> 新增物品
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto pr-1">
+                <h3 class="text-xs text-gray-500 mb-2 uppercase tracking-wider">拍賣清單</h3>
+                <ul id="itemList" class="space-y-2">
+                    <!-- Items injected here -->
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Center Panel: Active Auction Floor -->
+        <section class="w-2/4 bg-[#050505] flex flex-col relative min-w-[350px]">
+            <!-- Background Decoration -->
+            <div class="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
+                <i class="fa-solid fa-coins text-[15rem] text-amber-500"></i>
+            </div>
+
+            <!-- Current Item Display (Compact) -->
+            <div class="flex-none h-48 flex flex-col items-center justify-center p-4 border-b border-yellow-900/30 z-10 backdrop-blur-sm bg-black/20">
+                <div id="activeItemDisplay" class="text-center w-full">
+                    <div class="text-amber-700 text-xs tracking-widest mb-1">CURRENT LOT</div>
+                    <h2 id="currentItemName" class="text-3xl md:text-4xl font-bold text-gradient-gold mb-2 truncate px-4">請選擇拍賣品</h2>
+                    
+                    <div class="flex justify-center gap-12 mt-2">
+                        <div class="text-center">
+                            <p class="text-gray-500 text-[10px] uppercase">Current Bid</p>
+                            <p id="currentPrice" class="text-3xl text-green-400 font-mono font-bold">$0</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-gray-500 text-[10px] uppercase">Leader</p>
+                            <p id="currentLeader" class="text-3xl text-amber-400 font-mono font-bold">--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bidding Controls -->
+            <div class="flex-1 p-4 flex flex-col z-10 overflow-hidden">
+                
+                <!-- Step 1: Select Bidder -->
+                <div class="flex justify-between items-end mb-1">
+                    <h3 class="text-amber-500 text-xs font-bold"><i class="fa-solid fa-1"></i> 請點選出價者</h3>
+                    <div class="text-[10px] text-gray-500">當前選中: <span id="selectedBidderDisplay" class="text-white font-bold">無</span></div>
+                </div>
+                
+                <!-- Grid: Adjusted gap and card size -->
+                <div id="participantsGrid" class="grid grid-cols-6 gap-2 mb-3 flex-1 overflow-y-auto content-start pr-1">
+                    <!-- 1-30 Users generated by JS -->
+                </div>
+
+                <!-- Step 2: Bid Amount (Compact Controls) -->
+                <div class="mt-auto flex-none pt-2 border-t border-gray-800">
+                    <div class="grid grid-cols-4 gap-2 mb-2">
+                        <button onclick="placeBid(1)" class="btn-gold py-2 rounded text-base font-serif">+1</button>
+                        <button onclick="placeBid(10)" class="btn-gold py-2 rounded text-base font-serif">+10</button>
+                        <button onclick="placeBid(50)" class="btn-gold py-2 rounded text-base font-serif">+50</button>
+                        <button onclick="placeBid(100)" class="btn-gold py-2 rounded text-base font-serif">+100</button>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                         <button onclick="undoBid()" class="flex-1 py-2 text-sm border border-gray-600 text-gray-400 rounded hover:bg-gray-800 transition">
+                            <i class="fa-solid fa-rotate-left"></i> 復原
+                        </button>
+                        <!-- Main Action Button -->
+                        <button onclick="preFinalizeCheck()" class="flex-[2] py-2 btn-red rounded font-bold text-lg shadow-[0_0_10px_rgba(255,0,0,0.3)] hover:shadow-[0_0_20px_rgba(255,0,0,0.5)] transition transform">
+                            <i class="fa-solid fa-gavel"></i> 成交 SOLD!
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: History & Records -->
+        <aside class="w-1/4 bg-[#0a0a0a] border-l border-yellow-900/30 flex flex-col min-w-[200px]">
+            <!-- Live Logs -->
+            <div class="h-1/2 flex flex-col p-3 border-b border-yellow-900/30 overflow-hidden">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-sm font-bold text-amber-500"><i class="fa-solid fa-list-ul"></i> 出價紀錄</h2>
+                    <!-- Fixed: Calls openWarningModal -->
+                    <button onclick="confirmClearLogs()" class="text-gray-500 hover:text-red-500 text-xs" title="清空紀錄">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                <div id="bidLog" class="flex-1 overflow-y-auto space-y-1 font-mono text-xs text-gray-400 pr-1">
+                    <div class="text-center italic opacity-50 pt-10">等待開始...</div>
+                </div>
+            </div>
+
+            <!-- Sold Items -->
+            <div class="h-1/2 flex flex-col p-3 bg-[#111] overflow-hidden">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-sm font-bold text-green-500"><i class="fa-solid fa-trophy"></i> 得標清單</h2>
+                    <div class="flex gap-1">
+                        <!-- Added: Clear Sold Items Button -->
+                        <button onclick="confirmClearSold()" class="text-gray-500 hover:text-red-500 text-xs border border-gray-700 rounded px-2 py-0.5" title="清空清單">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                        <button onclick="openModal('exportModal')" class="text-green-600 hover:text-green-400 text-xs border border-green-800 rounded px-2 py-0.5 flex items-center gap-1">
+                            <i class="fa-solid fa-download"></i> <span class="hidden md:inline">匯出</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto pr-1">
+                    <table class="w-full text-left text-xs luxury-table">
+                        <thead>
+                            <tr>
+                                <th>得標者</th>
+                                <th>物品</th>
+                                <th class="text-right">金額</th>
+                            </tr>
+                        </thead>
+                        <tbody id="soldTableBody">
+                            <!-- Sold items rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modal: Participants -->
+    <div id="participantsModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center">
+        <div class="bg-[#1a1a1a] border border-amber-600 rounded-lg w-96 p-6 shadow-2xl">
+            <h3 class="text-xl text-amber-500 mb-4 font-bold">匯入參與者名單</h3>
+            <p class="text-xs text-gray-400 mb-2">請輸入名單，一行一個名字 (最多30人)。</p>
+            <textarea id="importNamesArea" rows="10" class="w-full bg-black border border-gray-700 text-amber-100 p-2 text-sm rounded focus:border-amber-500 focus:outline-none" placeholder="王小明&#10;李大華&#10;陳小美..."></textarea>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeModal('participantsModal')" class="px-4 py-2 text-gray-400 hover:text-white rounded">取消</button>
+                <button onclick="importParticipants()" class="px-4 py-2 bg-amber-700 text-white rounded hover:bg-amber-600">確認匯入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Import Items -->
+    <div id="itemsModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center">
+        <div class="bg-[#1a1a1a] border border-amber-600 rounded-lg w-96 p-6 shadow-2xl">
+            <h3 class="text-xl text-amber-500 mb-2 font-bold">匯入拍賣品</h3>
+            <p class="text-xs text-gray-400 mb-3">格式：名稱,價格,數量 (一行一項)</p>
+            <textarea id="importItemsArea" rows="10" class="w-full bg-black border border-gray-700 text-amber-100 p-2 text-sm rounded focus:border-amber-500 focus:outline-none font-mono" placeholder="翠玉白菜,5000,1&#10;勞力士手錶,1000,2&#10;紅酒,500,6"></textarea>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="closeModal('itemsModal')" class="px-4 py-2 text-gray-400 hover:text-white rounded">取消</button>
+                <button onclick="importItems()" class="px-4 py-2 bg-amber-700 text-white rounded hover:bg-amber-600">確認匯入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Export -->
+    <div id="exportModal" class="hidden fixed inset-0 modal-overlay z-50 flex items-center justify-center">
+        <div class="bg-[#1a1a1a] border border-amber-600 rounded-lg w-80 p-6 shadow-2xl text-center">
+            <h3 class="text-xl text-amber-500 mb-4 font-bold">下載紀錄</h3>
+            <p class="text-gray-300 mb-6 text-sm">將匯出所有成交紀錄為 CSV 檔。</p>
+            <div class="flex justify-center gap-4">
+                <button onclick="closeModal('exportModal')" class="px-4 py-2 border border-gray-600 rounded text-gray-400 hover:text-white text-sm">取消</button>
+                <button onclick="downloadCSV()" class="px-4 py-2 btn-gold rounded shadow-lg text-black text-sm">
+                    <i class="fa-solid fa-download"></i> 下載
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Deal Confirmation -->
+    <div id="dealConfirmModal" class="hidden fixed inset-0 modal-overlay z-[60] flex items-center justify-center">
+        <div class="bg-[#1a1a1a] border-2 border-amber-500 rounded-lg w-96 p-6 shadow-[0_0_50px_rgba(212,175,55,0.3)] text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent"></div>
+            <i class="fa-solid fa-gavel text-5xl text-amber-500 mb-4"></i>
+            <h3 class="text-2xl text-white mb-6 font-bold tracking-widest">成交確認</h3>
+            
+            <div id="dealConfirmDetails" class="bg-black/50 p-4 rounded mb-6 text-left border border-gray-800">
+                <!-- Details injected via JS -->
+            </div>
+            
+            <div class="flex gap-3">
+                <button onclick="closeModal('dealConfirmModal')" class="flex-1 py-2 border border-gray-600 text-gray-400 rounded hover:text-white">取消</button>
+                <button onclick="executeDeal()" class="flex-1 py-2 bg-gradient-to-r from-red-800 to-red-600 text-white font-bold rounded shadow-lg hover:from-red-700 hover:to-red-500 border border-red-500">
+                    確認成交
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: General Warning (New) -->
+    <div id="warningModal" class="hidden fixed inset-0 modal-overlay z-[70] flex items-center justify-center">
+        <div class="bg-[#1a0505] border-2 border-red-800 rounded-lg w-80 p-6 shadow-[0_0_30px_rgba(255,0,0,0.2)] text-center relative">
+            <i class="fa-solid fa-triangle-exclamation text-4xl text-red-600 mb-4"></i>
+            <h3 class="text-xl text-red-400 mb-2 font-bold">警告</h3>
+            <p id="warningMsg" class="text-gray-300 mb-6 text-sm">確定執行此動作嗎？</p>
+            
+            <div class="flex gap-3">
+                <button onclick="closeModal('warningModal')" class="flex-1 py-2 border border-gray-600 text-gray-400 rounded hover:text-white">取消</button>
+                <button onclick="executeWarningAction()" class="flex-1 py-2 bg-red-800 text-white font-bold rounded hover:bg-red-700 shadow-lg border border-red-500">
+                    確認刪除
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let participants = Array.from({length: 30}, (_, i) => ({ id: i + 1, name: `貴賓 ${i + 1}` }));
+        let auctionItems = [
+            { id: 1, name: "明代青花瓷", price: 1000, qty: 1, active: false },
+            { id: 2, name: "黃金懷錶", price: 500, qty: 2, active: false },
+            { id: 3, name: "當代油畫《星空》", price: 2000, qty: 1, active: false }
+        ];
+        let currentItem = null;
+        let currentBid = 0;
+        let currentHighestBidder = null;
+        let selectedBidderId = null;
+        let bidHistory = []; // Stack for undo
+        let soldItems = [];
+        let tempDealData = null; // Stores data for deal confirmation
+        let pendingWarningAction = null; // Stores action for warning modal
+        
+        // Track current round individual bids { 1: 500, 5: 600 }
+        let currentRoundBids = {}; 
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            renderParticipants();
+            renderItemList();
+            updateDisplay();
+        });
+
+        // --- Helper: Toast Notification ---
+        function showToast(msg, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast-msg px-6 py-3 rounded shadow-xl font-bold flex items-center gap-2 border ${type === 'error' ? 'bg-red-900/90 border-red-500 text-white' : 'bg-amber-900/90 border-amber-500 text-amber-100'}`;
+            toast.innerHTML = type === 'error' ? `<i class="fa-solid fa-circle-exclamation"></i> ${msg}` : `<i class="fa-solid fa-circle-check"></i> ${msg}`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // --- Warning Modal Logic ---
+        function openWarningModal(msg, action) {
+            document.getElementById('warningMsg').innerText = msg;
+            pendingWarningAction = action;
+            openModal('warningModal');
+        }
+
+        function executeWarningAction() {
+            if (pendingWarningAction) {
+                pendingWarningAction();
+                pendingWarningAction = null;
+            }
+            closeModal('warningModal');
+        }
+
+        // --- Render Functions ---
+
+        function renderParticipants() {
+            const grid = document.getElementById('participantsGrid');
+            grid.innerHTML = '';
+            participants.forEach(p => {
+                const myBid = currentRoundBids[p.id];
+                const div = document.createElement('div');
+                div.className = `user-card p-1 rounded text-center flex flex-col justify-center items-center h-14 md:h-16 relative 
+                    ${selectedBidderId === p.id ? 'selected' : ''} 
+                    ${currentHighestBidder === p.id ? 'highest-bidder' : ''}`;
+                div.onclick = () => selectBidder(p.id);
+                
+                div.innerHTML = `
+                    <div class="text-[10px] opacity-70 absolute top-1 left-1">#${p.id}</div>
+                    <div class="text-[10px] truncate w-full px-1 text-gray-400 user-name absolute bottom-1">${p.name}</div>
+                    ${myBid ? `<div class="text-xs font-bold text-green-400 user-bid-amount mt-1 bg-black/50 px-1 rounded">$${myBid}</div>` : `<div class="mt-2 h-4"></div>`}
+                `;
+                grid.appendChild(div);
+            });
+            
+            // Update selected display text
+            const nameDisplay = selectedBidderId 
+                ? `${selectedBidderId}號 - ${participants.find(p => p.id === selectedBidderId).name}` 
+                : '無';
+            document.getElementById('selectedBidderDisplay').innerText = nameDisplay;
+        }
+
+        function renderItemList() {
+            const list = document.getElementById('itemList');
+            list.innerHTML = '';
+            if(auctionItems.length === 0) {
+                 list.innerHTML = '<li class="text-gray-600 text-center text-xs py-4">無物品</li>';
+                 return;
+            }
+
+            auctionItems.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = `p-2 rounded border cursor-pointer transition flex justify-between items-center group ${item.active ? 'bg-amber-900/40 border-amber-500' : 'bg-[#111] border-[#333] hover:border-gray-500'}`;
+                
+                // Item Info Click
+                const infoDiv = document.createElement('div');
+                infoDiv.className = "flex-1";
+                infoDiv.onclick = () => activateItem(index);
+                infoDiv.innerHTML = `
+                    <div class="font-bold text-amber-100 text-sm truncate">${item.name}</div>
+                    <div class="text-[10px] text-gray-500">庫存: ${item.qty} | 起標: $${item.price}</div>
+                `;
+
+                // Actions (Status or Delete)
+                const actionDiv = document.createElement('div');
+                actionDiv.className = "flex items-center gap-2";
+                
+                if(item.active) {
+                    actionDiv.innerHTML = '<i class="fa-solid fa-circle-play text-amber-500 text-sm"></i>';
+                } else {
+                    const delBtn = document.createElement('button');
+                    delBtn.className = "text-gray-600 hover:text-red-500 p-1 opacity-0 group-hover:opacity-100 transition";
+                    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                    delBtn.onclick = (e) => { 
+                        e.stopPropagation(); 
+                        confirmDeleteItem(item.id); 
+                    };
+                    actionDiv.appendChild(delBtn);
+                }
+
+                li.appendChild(infoDiv);
+                li.appendChild(actionDiv);
+                list.appendChild(li);
+            });
+        }
+
+        function renderSoldList() {
+            const tbody = document.getElementById('soldTableBody');
+            tbody.innerHTML = '';
+            if (soldItems.length === 0) {
+                 tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-600 text-xs py-4">尚未成交</td></tr>';
+                 return;
+            }
+            [...soldItems].reverse().forEach(item => { // Show newest first
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="text-gray-300">
+                        <span class="text-amber-500 font-bold mr-1">${item.winnerId}號</span>
+                        <span class="text-[10px] text-gray-500 hidden md:inline">${item.winnerName}</span>
+                    </td>
+                    <td class="text-gray-300 truncate max-w-[80px]">${item.itemName}</td>
+                    <td class="text-right text-green-400 font-mono">$${item.finalPrice}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateDisplay() {
+            if (currentItem) {
+                document.getElementById('currentItemName').innerText = currentItem.name;
+                document.getElementById('currentPrice').innerText = `$${currentBid}`;
+                
+                if (currentHighestBidder) {
+                    const bidder = participants.find(p => p.id === currentHighestBidder);
+                    document.getElementById('currentLeader').innerText = `${bidder.id}號`;
+                } else {
+                    document.getElementById('currentLeader').innerText = "--";
+                }
+            } else {
+                document.getElementById('currentItemName').innerText = "請選擇拍賣品";
+                document.getElementById('currentPrice').innerText = "$0";
+                document.getElementById('currentLeader').innerText = "--";
+            }
+            renderParticipants(); // Re-render to show badges and individual bids
+        }
+
+        function addLog(msg, type = 'normal') {
+            const logBox = document.getElementById('bidLog');
+            if (logBox.children[0]?.classList.contains('italic')) logBox.innerHTML = '';
+            
+            const div = document.createElement('div');
+            const time = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour:'2-digit', minute:'2-digit', second:'2-digit' });
+            div.className = `border-b border-gray-800 pb-1 ${type === 'bid' ? 'text-amber-200' : type === 'sold' ? 'text-green-400 font-bold' : 'text-gray-400'}`;
+            div.innerHTML = `<span class="opacity-50 text-[10px]">[${time}]</span> ${msg}`;
+            logBox.prepend(div);
+        }
+
+        // --- Logic Functions ---
+
+        function activateItem(index) {
+            auctionItems.forEach(i => i.active = false);
+            auctionItems[index].active = true;
+            currentItem = auctionItems[index];
+            currentBid = currentItem.price;
+            currentHighestBidder = null;
+            selectedBidderId = null;
+            bidHistory = []; 
+            currentRoundBids = {}; 
+            
+            renderItemList();
+            updateDisplay(); 
+            addLog(`物品上架: ${currentItem.name}, 起標 $${currentBid}`);
+        }
+
+        function selectBidder(id) {
+            selectedBidderId = id;
+            renderParticipants();
+        }
+
+        function placeBid(amount) {
+            if (!currentItem) {
+                showToast("請先從左側選擇拍賣品！", "error");
+                return;
+            }
+            if (!selectedBidderId) {
+                showToast("請先點選一位出價者！", "error");
+                return;
+            }
+
+            bidHistory.push({
+                prevBid: currentBid,
+                prevLeader: currentHighestBidder,
+                bidderId: selectedBidderId,
+                amount: amount,
+                prevRoundBids: {...currentRoundBids}
+            });
+
+            currentBid += amount;
+            currentHighestBidder = selectedBidderId;
+            currentRoundBids[selectedBidderId] = currentBid;
+            
+            updateDisplay();
+            addLog(`${selectedBidderId}號 出價 +${amount} (總價: ${currentBid})`, 'bid');
+        }
+
+        function undoBid() {
+            if (bidHistory.length === 0) return;
+            
+            const lastState = bidHistory.pop();
+            currentBid = lastState.prevBid;
+            currentHighestBidder = lastState.prevLeader;
+            currentRoundBids = lastState.prevRoundBids; 
+            
+            updateDisplay();
+            addLog(`撤銷: ${lastState.bidderId}號 的出價`, 'normal');
+        }
+
+        // Deal Logic
+        function preFinalizeCheck() {
+            if (!currentItem) {
+                showToast("請先選擇一個拍賣品！", "error");
+                return;
+            }
+            
+            let winnerId = currentHighestBidder;
+            let finalPrice = currentBid;
+
+            if (!winnerId) {
+                if (selectedBidderId) {
+                    winnerId = selectedBidderId;
+                } else {
+                    showToast("目前無人出價且未選定買家", "error");
+                    return;
+                }
+            }
+
+            const winnerName = participants.find(p => p.id === winnerId).name;
+
+            tempDealData = {
+                winnerId,
+                winnerName,
+                item: currentItem,
+                price: finalPrice
+            };
+
+            document.getElementById('dealConfirmDetails').innerHTML = `
+                <div class="grid grid-cols-2 gap-y-2 text-sm">
+                    <div class="text-gray-400">物品名稱:</div>
+                    <div class="text-amber-400 font-bold text-right">${currentItem.name}</div>
+                    
+                    <div class="text-gray-400">得標者:</div>
+                    <div class="text-white font-bold text-right">${winnerId}號 (${winnerName})</div>
+                    
+                    <div class="text-gray-400">成交金額:</div>
+                    <div class="text-green-400 font-mono font-bold text-right text-lg border-t border-gray-600 mt-1 pt-1">$${finalPrice}</div>
+                </div>
+            `;
+            
+            openModal('dealConfirmModal');
+        }
+
+        function executeDeal() {
+            if(!tempDealData) return;
+            
+            const { winnerId, winnerName, item, price } = tempDealData;
+
+            soldItems.push({
+                winnerId: winnerId,
+                winnerName: winnerName,
+                itemName: item.name,
+                finalPrice: price,
+                timestamp: new Date().toISOString()
+            });
+
+            addLog(`成交！${item.name} 由 ${winnerId}號 以 $${price} 得標`, 'sold');
+            renderSoldList();
+
+            item.qty--;
+            if (item.qty <= 0) {
+                auctionItems = auctionItems.filter(i => i.id !== item.id);
+                currentItem = null;
+                currentBid = 0;
+                currentHighestBidder = null;
+            } else {
+                currentBid = item.price;
+                currentHighestBidder = null;
+                addLog(`續拍 (剩餘: ${item.qty})`);
+            }
+            
+            bidHistory = [];
+            selectedBidderId = null;
+            currentRoundBids = {}; 
+            
+            renderItemList();
+            updateDisplay();
+            
+            closeModal('dealConfirmModal');
+            showToast("交易已完成！", "success");
+        }
+
+        // --- Clear / Delete Functions (Using Warning Modal) ---
+
+        function confirmClearLogs() {
+            openWarningModal('確定要清空所有出價紀錄嗎？', () => {
+                document.getElementById('bidLog').innerHTML = '<div class="text-center italic opacity-50 pt-10">等待開始...</div>';
+                showToast("紀錄已清空");
+            });
+        }
+
+        function confirmClearSold() {
+            if(soldItems.length === 0) {
+                showToast("清單已經是空的", "error");
+                return;
+            }
+            openWarningModal('確定要清空所有得標紀錄嗎？\n(注意：資料將無法復原)', () => {
+                soldItems = [];
+                renderSoldList();
+                showToast("得標清單已清空");
+            });
+        }
+
+        function confirmDeleteItem(id) {
+            openWarningModal('確定要刪除此拍賣品嗎？', () => {
+                auctionItems = auctionItems.filter(i => i.id !== id);
+                renderItemList();
+                if(currentItem && currentItem.id === id) {
+                    currentItem = null;
+                    currentBid = 0;
+                    currentHighestBidder = null;
+                    updateDisplay();
+                }
+                showToast("物品已刪除");
+            });
+        }
+
+        // --- Item Management ---
+
+        function addItem() {
+            const name = document.getElementById('newItemName').value;
+            const price = parseInt(document.getElementById('newItemPrice').value);
+            const qty = parseInt(document.getElementById('newItemQty').value) || 1;
+
+            if (name && !isNaN(price)) {
+                const newId = auctionItems.length > 0 ? Math.max(...auctionItems.map(i => i.id)) + 1 : 1;
+                auctionItems.push({ id: newId, name, price, qty, active: false });
+                renderItemList();
+                
+                document.getElementById('newItemName').value = '';
+                document.getElementById('newItemPrice').value = '';
+                document.getElementById('newItemQty').value = '1';
+                showToast("已新增物品");
+            } else {
+                showToast("請輸入完整的物品資訊", "error");
+            }
+        }
+
+        // --- Import/Export ---
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function importParticipants() {
+            const rawText = document.getElementById('importNamesArea').value;
+            const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
+            
+            if(lines.length === 0) return;
+
+            participants = Array.from({length: 30}, (_, i) => {
+                return {
+                    id: i + 1,
+                    name: lines[i] ? lines[i] : `貴賓 ${i + 1}`
+                };
+            });
+            
+            renderParticipants();
+            closeModal('participantsModal');
+            addLog("已更新參與者名單");
+            showToast("名單匯入成功");
+        }
+
+        function importItems() {
+            const rawText = document.getElementById('importItemsArea').value;
+            const lines = rawText.split('\n').map(l => l.trim()).filter(l => l);
+            
+            let startId = auctionItems.length > 0 ? Math.max(...auctionItems.map(i => i.id)) + 1 : 1;
+            let addedCount = 0;
+            
+            lines.forEach(line => {
+                const parts = line.split(/[,\t]+/).map(p => p.trim());
+                if (parts.length >= 2) {
+                    const name = parts[0];
+                    const price = parseInt(parts[1]) || 0;
+                    const qty = parseInt(parts[2]) || 1;
+                    
+                    auctionItems.push({
+                        id: startId++,
+                        name: name,
+                        price: price,
+                        qty: qty,
+                        active: false
+                    });
+                    addedCount++;
+                }
+            });
+
+            renderItemList();
+            closeModal('itemsModal');
+            if(addedCount > 0) {
+                addLog(`已批次匯入 ${addedCount} 項物品`);
+                showToast(`成功匯入 ${addedCount} 項物品`);
+            }
+        }
+
+        function downloadCSV() {
+            if (soldItems.length === 0) {
+                showToast("尚無成交紀錄", "error");
+                return;
+            }
+
+            let csvContent = "\uFEFF"; // BOM
+            csvContent += "得標者編號,得標者姓名,得標物品,成交金額,成交時間\n";
+
+            soldItems.forEach(item => {
+                const row = [
+                    item.winnerId,
+                    item.winnerName,
+                    item.itemName,
+                    item.finalPrice,
+                    new Date(item.timestamp).toLocaleString()
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `拍賣會紀錄_${new Date().toLocaleDateString()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            closeModal('exportModal');
+        }
+    </script>
+</body>
+</html>
